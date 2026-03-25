@@ -1,0 +1,280 @@
+                                      1 ;--------------------------------------------------------
+                                      2 ; File Created by SDCC : free open source ISO C Compiler 
+                                      3 ; Version 4.4.0 #14620 (Linux)
+                                      4 ;--------------------------------------------------------
+                                      5 	.module main
+                                      6 	.optsdcc -mstm8
+                                      7 	
+                                      8 ;--------------------------------------------------------
+                                      9 ; Public variables in this module
+                                     10 ;--------------------------------------------------------
+                                     11 	.globl _main
+                                     12 	.globl _init_uart1
+                                     13 	.globl _milis
+                                     14 	.globl _init_milis
+                                     15 	.globl _GPIO_WriteReverse
+                                     16 	.globl _GPIO_Init
+                                     17 	.globl _CLK_HSIPrescalerConfig
+                                     18 	.globl _perioda
+                                     19 	.globl _frekvence
+                                     20 	.globl _ledtime
+                                     21 	.globl _zprava
+                                     22 	.globl _nula
+                                     23 	.globl _init
+                                     24 ;--------------------------------------------------------
+                                     25 ; ram data
+                                     26 ;--------------------------------------------------------
+                                     27 	.area DATA
+      000000                         28 _nula::
+      000000                         29 	.ds 1
+      000001                         30 _zprava::
+      000001                         31 	.ds 1
+                                     32 ;--------------------------------------------------------
+                                     33 ; ram data
+                                     34 ;--------------------------------------------------------
+                                     35 	.area INITIALIZED
+      000000                         36 _ledtime::
+      000000                         37 	.ds 2
+      000002                         38 _frekvence::
+      000002                         39 	.ds 2
+      000004                         40 _perioda::
+      000004                         41 	.ds 2
+                                     42 ;--------------------------------------------------------
+                                     43 ; Stack segment in internal ram
+                                     44 ;--------------------------------------------------------
+                                     45 	.area SSEG
+      000000                         46 __start__stack:
+      000000                         47 	.ds	1
+                                     48 
+                                     49 ;--------------------------------------------------------
+                                     50 ; absolute external ram data
+                                     51 ;--------------------------------------------------------
+                                     52 	.area DABS (ABS)
+                                     53 
+                                     54 ; default segment ordering for linker
+                                     55 	.area HOME
+                                     56 	.area GSINIT
+                                     57 	.area GSFINAL
+                                     58 	.area CONST
+                                     59 	.area INITIALIZER
+                                     60 	.area CODE
+                                     61 
+                                     62 ;--------------------------------------------------------
+                                     63 ; interrupt vector
+                                     64 ;--------------------------------------------------------
+                                     65 	.area HOME
+      000000                         66 __interrupt_vect:
+      000000 82v00u00u00             67 	int s_GSINIT ; reset
+      000004 82v00u00u00             68 	int _TRAP_IRQHandler ; trap
+      000008 82v00u00u00             69 	int _TLI_IRQHandler ; int0
+      00000C 82v00u00u00             70 	int _AWU_IRQHandler ; int1
+      000010 82v00u00u00             71 	int _CLK_IRQHandler ; int2
+      000014 82v00u00u00             72 	int _EXTI_PORTA_IRQHandler ; int3
+      000018 82v00u00u00             73 	int _EXTI_PORTB_IRQHandler ; int4
+      00001C 82v00u00u00             74 	int _EXTI_PORTC_IRQHandler ; int5
+      000020 82v00u00u00             75 	int _EXTI_PORTD_IRQHandler ; int6
+      000024 82v00u00u00             76 	int _EXTI_PORTE_IRQHandler ; int7
+      000028 82v00u00u00             77 	int _CAN_RX_IRQHandler ; int8
+      00002C 82v00u00u00             78 	int _CAN_TX_IRQHandler ; int9
+      000030 82v00u00u00             79 	int _SPI_IRQHandler ; int10
+      000034 82v00u00u00             80 	int _TIM1_UPD_OVF_TRG_BRK_IRQHandler ; int11
+      000038 82v00u00u00             81 	int _TIM1_CAP_COM_IRQHandler ; int12
+      00003C 82v00u00u00             82 	int _TIM2_UPD_OVF_BRK_IRQHandler ; int13
+      000040 82v00u00u00             83 	int _TIM2_CAP_COM_IRQHandler ; int14
+      000044 82v00u00u00             84 	int _TIM3_UPD_OVF_BRK_IRQHandler ; int15
+      000048 82v00u00u00             85 	int _TIM3_CAP_COM_IRQHandler ; int16
+      00004C 82v00u00u00             86 	int _UART1_TX_IRQHandler ; int17
+      000050 82v00u00u00             87 	int _UART1_RX_IRQHandler ; int18
+      000054 82v00u00u00             88 	int _I2C_IRQHandler ; int19
+      000058 82v00u00u00             89 	int _UART3_TX_IRQHandler ; int20
+      00005C 82v00u00u00             90 	int _UART3_RX_IRQHandler ; int21
+      000060 82v00u00u00             91 	int _ADC2_IRQHandler ; int22
+      000064 82v00u00u00             92 	int _TIM4_UPD_OVF_IRQHandler ; int23
+      000068 82v00u00u00             93 	int _EEPROM_EEC_IRQHandler ; int24
+                                     94 ;--------------------------------------------------------
+                                     95 ; global & static initialisations
+                                     96 ;--------------------------------------------------------
+                                     97 	.area HOME
+                                     98 	.area GSINIT
+                                     99 	.area GSFINAL
+                                    100 	.area GSINIT
+      000000 CDr00r00         [ 4]  101 	call	___sdcc_external_startup
+      000003 4D               [ 1]  102 	tnz	a
+      000004 27 03            [ 1]  103 	jreq	__sdcc_init_data
+      000006 CCr00r6C         [ 2]  104 	jp	__sdcc_program_startup
+      000009                        105 __sdcc_init_data:
+                                    106 ; stm8_genXINIT() start
+      000009 AEr00r00         [ 2]  107 	ldw x, #l_DATA
+      00000C 27 07            [ 1]  108 	jreq	00002$
+      00000E                        109 00001$:
+      00000E 72 4FuFFuFF      [ 1]  110 	clr (s_DATA - 1, x)
+      000012 5A               [ 2]  111 	decw x
+      000013 26 F9            [ 1]  112 	jrne	00001$
+      000015                        113 00002$:
+      000015 AEr00r00         [ 2]  114 	ldw	x, #l_INITIALIZER
+      000018 27 09            [ 1]  115 	jreq	00004$
+      00001A                        116 00003$:
+      00001A D6uFFuFF         [ 1]  117 	ld	a, (s_INITIALIZER - 1, x)
+      00001D D7uFFuFF         [ 1]  118 	ld	(s_INITIALIZED - 1, x), a
+      000020 5A               [ 2]  119 	decw	x
+      000021 26 F7            [ 1]  120 	jrne	00003$
+      000023                        121 00004$:
+                                    122 ; stm8_genXINIT() end
+                                    123 	.area GSFINAL
+      000000 CCr00r6C         [ 2]  124 	jp	__sdcc_program_startup
+                                    125 ;--------------------------------------------------------
+                                    126 ; Home
+                                    127 ;--------------------------------------------------------
+                                    128 	.area HOME
+                                    129 	.area HOME
+      00006C                        130 __sdcc_program_startup:
+      00006C CCr00r15         [ 2]  131 	jp	_main
+                                    132 ;	return from main will return to caller
+                                    133 ;--------------------------------------------------------
+                                    134 ; code
+                                    135 ;--------------------------------------------------------
+                                    136 	.area CODE
+                                    137 ;	./src/main.c: 20: void init(void)
+                                    138 ; genLabel
+                                    139 ;	-----------------------------------------
+                                    140 ;	 function init
+                                    141 ;	-----------------------------------------
+                                    142 ;	Register assignment is optimal.
+                                    143 ;	Stack space usage: 0 bytes.
+      000000                        144 _init:
+                                    145 ;	./src/main.c: 22: CLK_HSIPrescalerConfig(CLK_PRESCALER_HSIDIV1);      // taktovani MCU na 16MHz
+                                    146 ; genSend
+      000000 4F               [ 1]  147 	clr	a
+                                    148 ; genCall
+      000001 CDr00r00         [ 4]  149 	call	_CLK_HSIPrescalerConfig
+                                    150 ;	./src/main.c: 23: init_milis();
+                                    151 ; genCall
+      000004 CDr00r00         [ 4]  152 	call	_init_milis
+                                    153 ;	./src/main.c: 24: init_uart1();
+                                    154 ; genCall
+      000007 CDr00r00         [ 4]  155 	call	_init_uart1
+                                    156 ;	./src/main.c: 26: GPIO_Init(LED_PORT, LED_PIN, GPIO_MODE_OUT_PP_LOW_SLOW);
+                                    157 ; genIPush
+      00000A 4B C0            [ 1]  158 	push	#0xc0
+                                    159 ; genSend
+      00000C A6 20            [ 1]  160 	ld	a, #0x20
+                                    161 ; genSend
+      00000E AE 50 0A         [ 2]  162 	ldw	x, #0x500a
+                                    163 ; genCall
+      000011 CDr00r00         [ 4]  164 	call	_GPIO_Init
+                                    165 ; genLabel
+      000014                        166 00101$:
+                                    167 ;	./src/main.c: 28: }
+                                    168 ; genEndFunction
+      000014 81               [ 4]  169 	ret
+                                    170 ;	./src/main.c: 31: int main(void)
+                                    171 ; genLabel
+                                    172 ;	-----------------------------------------
+                                    173 ;	 function main
+                                    174 ;	-----------------------------------------
+                                    175 ;	Register assignment might be sub-optimal.
+                                    176 ;	Stack space usage: 12 bytes.
+      000015                        177 _main:
+      000015 52 0C            [ 2]  178 	sub	sp, #12
+                                    179 ;	./src/main.c: 34: uint32_t time = 0;
+                                    180 ; genAssign
+      000017 5F               [ 1]  181 	clrw	x
+      000018 1F 03            [ 2]  182 	ldw	(0x03, sp), x
+      00001A 1F 01            [ 2]  183 	ldw	(0x01, sp), x
+                                    184 ;	./src/main.c: 36: init();
+                                    185 ; genCall
+      00001C CDr00r00         [ 4]  186 	call	_init
+                                    187 ;	./src/main.c: 38: while (1) {
+                                    188 ; genLabel
+      00001F                        189 00110$:
+                                    190 ;	./src/main.c: 39: if ((milis() - time > ledtime) && nula == FALSE) {
+                                    191 ; genCall
+      00001F CDr00r00         [ 4]  192 	call	_milis
+      000022 1F 0B            [ 2]  193 	ldw	(0x0b, sp), x
+      000024 17 09            [ 2]  194 	ldw	(0x09, sp), y
+                                    195 ; genMinus
+      000026 1E 0B            [ 2]  196 	ldw	x, (0x0b, sp)
+      000028 72 F0 03         [ 2]  197 	subw	x, (0x03, sp)
+      00002B 1F 07            [ 2]  198 	ldw	(0x07, sp), x
+      00002D 7B 0A            [ 1]  199 	ld	a, (0x0a, sp)
+      00002F 12 02            [ 1]  200 	sbc	a, (0x02, sp)
+      000031 6B 06            [ 1]  201 	ld	(0x06, sp), a
+      000033 7B 09            [ 1]  202 	ld	a, (0x09, sp)
+      000035 12 01            [ 1]  203 	sbc	a, (0x01, sp)
+      000037 6B 05            [ 1]  204 	ld	(0x05, sp), a
+                                    205 ; genCast
+                                    206 ; genAssign
+      000039 CEu00u00         [ 2]  207 	ldw	x, _ledtime+0
+      00003C 1F 0B            [ 2]  208 	ldw	(0x0b, sp), x
+      00003E 0F 0A            [ 1]  209 	clr	(0x0a, sp)
+      000040 0F 09            [ 1]  210 	clr	(0x09, sp)
+                                    211 ; genCmp
+                                    212 ; genCmpTnz
+      000042 1E 0B            [ 2]  213 	ldw	x, (0x0b, sp)
+      000044 13 07            [ 2]  214 	cpw	x, (0x07, sp)
+      000046 4F               [ 1]  215 	clr	a
+      000047 12 06            [ 1]  216 	sbc	a, (0x06, sp)
+      000049 4F               [ 1]  217 	clr	a
+      00004A 12 05            [ 1]  218 	sbc	a, (0x05, sp)
+      00004C 25 03            [ 1]  219 	jrc	00135$
+      00004E CCr00r1F         [ 2]  220 	jp	00110$
+      000051                        221 00135$:
+                                    222 ; skipping generated iCode
+                                    223 ; genIfx
+      000051 72 01u00u00 03   [ 2]  224 	btjf	_nula+0, #0, 00136$
+      000056 CCr00r1F         [ 2]  225 	jp	00110$
+      000059                        226 00136$:
+                                    227 ;	./src/main.c: 40: time = milis();
+                                    228 ; genCall
+      000059 CDr00r00         [ 4]  229 	call	_milis
+      00005C 1F 03            [ 2]  230 	ldw	(0x03, sp), x
+      00005E 17 01            [ 2]  231 	ldw	(0x01, sp), y
+                                    232 ;	./src/main.c: 41: REVERSE(LED); 
+                                    233 ; genSend
+      000060 A6 20            [ 1]  234 	ld	a, #0x20
+                                    235 ; genSend
+      000062 AE 50 0A         [ 2]  236 	ldw	x, #0x500a
+                                    237 ; genCall
+      000065 CDr00r00         [ 4]  238 	call	_GPIO_WriteReverse
+                                    239 ;	./src/main.c: 43: continue;
+                                    240 ; genGoto
+      000068 CCr00r1F         [ 2]  241 	jp	00110$
+                                    242 ;	./src/main.c: 53: zprava = FALSE;
+                                    243 ; genLabel
+      00006B                        244 00112$:
+                                    245 ;	./src/main.c: 55: }
+                                    246 ; genEndFunction
+      00006B 5B 0C            [ 2]  247 	addw	sp, #12
+      00006D 81               [ 4]  248 	ret
+                                    249 	.area CODE
+                                    250 	.area CONST
+                                    251 	.area CONST
+      000000                        252 ___str_1:
+      000000 4C 45 44 20 7A 61 73   253 	.ascii "LED zastavena ve stavu p"
+             74 61 76 65 6E 61 20
+             76 65 20 73 74 61 76
+             75 20 70
+      000018 C5                     254 	.db 0xc5
+      000019 99                     255 	.db 0x99
+      00001A 69 20 73 74 69 73 6B   256 	.ascii "i stisku '0'. "
+             75 20 27 30 27 2E 20
+      000028 00                     257 	.db 0x00
+                                    258 	.area CODE
+                                    259 	.area CONST
+      000029                        260 ___str_2:
+      000029 50 65 72 69 6F 64 61   261 	.ascii "Perioda: %u ms, Frekvence: %u Hz "
+             3A 20 25 75 20 6D 73
+             2C 20 46 72 65 6B 76
+             65 6E 63 65 3A 20 25
+             75 20 48 7A 20
+      00004A 0A                     262 	.db 0x0a
+      00004B 00                     263 	.db 0x00
+                                    264 	.area CODE
+                                    265 	.area INITIALIZER
+      000000                        266 __xinit__ledtime:
+      000000 03 20                  267 	.dw #0x0320
+      000002                        268 __xinit__frekvence:
+      000002 00 00                  269 	.dw #0x0000
+      000004                        270 __xinit__perioda:
+      000004 00 00                  271 	.dw #0x0000
+                                    272 	.area CABS (ABS)
